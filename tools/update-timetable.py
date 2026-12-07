@@ -10,12 +10,18 @@ from zipfile import ZipFile
 
 
 SOURCE = 'https://opendata.straeto.is/data/gtfs/gtfs.zip'
+# Lykill í timetable.json -> (leiðarnúmer, brottfararstopp, endastopp).
 STOPS = {
-    '13': ('90000179', '90000083'),
-    '1': ('90000296', '90000015'),
-    '3': ('90000296', '90000461'),
-    '6': ('90000882', '90000461'),
+    '13': ('13', '90000179', '90000083'),
+    '1': ('1', '90000296', '90000015'),
+    '3': ('3', '90000296', '90000461'),
+    '6': ('6', '90000882', '90000461'),
+    # Heimleið 13 frá RÚV að Ásvallagötu. Heim notar hana til að sýna nýfarnar ferðir.
+    '13-heim': ('13', '90000084', '90000168'),
 }
+ROUTE_KEYS = {}
+for _key, (_number, _board, _exit) in STOPS.items():
+    ROUTE_KEYS.setdefault(_number, []).append(_key)
 WEEKDAYS = ('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday')
 
 
@@ -60,10 +66,10 @@ def build(archive):
     trips = {}
     for row in records(archive, 'trips'):
         number = route_numbers.get(row['route_id'])
-        if number in STOPS:
+        if number in ROUTE_KEYS:
             trips[row['trip_id']] = (number, row['service_id'])
 
-    by_route = {number: {} for number in STOPS}
+    by_route = {key: {} for key in STOPS}
     dates = service_dates(archive)
     stops_by_trip = {}
     for row in records(archive, 'stop_times'):
@@ -71,20 +77,21 @@ def build(archive):
         if trip_id not in trips:
             continue
         number, service = trips[trip_id]
-        board, exit = STOPS[number]
         seq = int(row['stop_sequence'])
-        if row['stop_id'] == board and row['pickup_type'] != '1' and row['departure_time']:
-            stops_by_trip.setdefault(trip_id, [[], []])[0].append((seq, seconds(row['departure_time'])))
-        if row['stop_id'] == exit and row['drop_off_type'] != '1' and row['arrival_time']:
-            stops_by_trip.setdefault(trip_id, [[], []])[1].append((seq, seconds(row['arrival_time'])))
+        for key in ROUTE_KEYS[number]:
+            _, board, exit = STOPS[key]
+            if row['stop_id'] == board and row['pickup_type'] != '1' and row['departure_time']:
+                stops_by_trip.setdefault((key, trip_id), [[], []])[0].append((seq, seconds(row['departure_time'])))
+            if row['stop_id'] == exit and row['drop_off_type'] != '1' and row['arrival_time']:
+                stops_by_trip.setdefault((key, trip_id), [[], []])[1].append((seq, seconds(row['arrival_time'])))
 
     services = {}
-    for trip_id, (boarding, arrivals) in stops_by_trip.items():
+    for (key, trip_id), (boarding, arrivals) in stops_by_trip.items():
         number, service = trips[trip_id]
         if not boarding or not dates.get(service):
             continue
         arrivals.sort()
-        by_route[number][trip_id] = [
+        by_route[key][trip_id] = [
             [departure, service, next((time for stop_seq, time in arrivals
                                        if stop_seq > seq and time >= departure), None)]
             for seq, departure in sorted(boarding)

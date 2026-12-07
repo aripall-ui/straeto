@@ -49,3 +49,12 @@
 .ferd-bordi-bidrod { background:#2f9e5b; color:#fff; }
 .ferd-bordi-bidrod .ferd-bordi-ganga { color:#e6f7ec; }
 .ferd-stopp { display:block; color:var(--muted); font-size:.78rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:9rem; }
+/* „Beint“: hnappar fyrir fyrri og seinni ferðir, og farnar ferðir (ekki hægt að velja). */
+.ferd-meira { display:flex; justify-content:center; gap:8px; padding:10px clamp(12px,4vw,24px); border-top:1px solid var(--line); }
+.ferd-meira button { min-height:40px; padding:0 16px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--signal); font:inherit; font-size:.95rem; font-weight:750; cursor:pointer; }
+.ferd-meira button:hover { background:var(--inset); }
+.ferd-meira button:focus-visible { outline:2px solid var(--signal); outline-offset:2px; }
+.ferd.ferd-farin { cursor:default; }
+.ferd.ferd-farin:hover { background-color:var(--paper); }
+.ferd-farin > :not(.ferd-bid) { opacity:.45; }
+.ferd-farin .ferd-bid { color:var(--muted); font-size:.95rem; }

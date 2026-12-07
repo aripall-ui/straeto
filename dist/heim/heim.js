@@ -52,13 +52,17 @@ const homeWalk = {
 };
 const listKey = 'heim-ferdalisti';
 let queue;
-const listView = {sort: 'departure', most: false, group: ''};
+const listView = {sort: 'departure', most: false, group: 'allt'};
 try {
   const saved = JSON.parse(localStorage.getItem(listKey));
   if (saved && typeof saved === 'object') Object.assign(listView, saved);
 } catch {
   // Sjálfgefin röðun gildir ef geymslan er ekki tiltæk.
 }
+// Leiðaval er annaðhvort „Beint“ (bara 13) eða „Allt“. Eldri vistun gat verið '' eða 'annad'.
+if (listView.group !== 'beint') listView.group = 'allt';
+// Í „Beint“: hve margar fyrri og seinni ferðir eru sýndar umfram fjórar næstu (ekki vistað).
+const listMore = {earlier: 0, later: 0};
 let nextExpiry = Infinity;
 
 function secondsOfDay(value) {
@@ -301,10 +305,24 @@ function renderTripList(rides, now) {
   queue?.prune(now);
   const queued = upcomingRides.filter(ride => queue?.has(ride.key));
   const rest = upcomingRides.filter(ride => !queued.includes(ride));
-  const soon = rest.filter(ride => ride.at <= now + 60 * minute);
-  let shown = soon.length >= 4 ? soon : rest.slice(0, 4);
-  if (listView.group) shown = shown.filter(ride => (ride.connection.key === 'direct') === (listView.group === 'beint'));
-  const info = new Map([...queued, ...shown].map(ride => [ride, walksFor(ride)]));
+  const beint = listView.group === 'beint';
+  let shown;
+  let earlier = [];
+  let moreEarlier = false;
+  let moreLater = false;
+  if (beint) {
+    // Fjórar næstu ferðir á 13, tvær í viðbót fyrir hvern smell á „Sjá 2 seinni ferðir“.
+    const direct = rest.filter(ride => ride.connection.key === 'direct');
+    shown = direct.slice(0, 4 + listMore.later);
+    moreLater = direct.length > shown.length;
+    const past = earlierDirect(rides, upcomingRides, now);
+    moreEarlier = !past || past.length > listMore.earlier;
+    earlier = (past ?? []).slice(0, listMore.earlier).reverse();
+  } else {
+    const soon = rest.filter(ride => ride.at <= now + 60 * minute);
+    shown = soon.length >= 4 ? soon : rest.slice(0, 4);
+  }
+  const info = new Map([...queued, ...earlier, ...shown].map(ride => [ride, walksFor(ride)]));
   const direction = listView.most ? -1 : 1;
   const order = {
     departure: (a, b) => a.at - b.at,
@@ -360,15 +378,66 @@ function renderTripList(rides, now) {
     bidrod.decorate(item, button, ride.key, ride.at, inQueue);
     items.push(item);
   };
+  const addPastRow = ride => {
+    const {from, work, atHome} = info.get(ride);
+    if (from !== previousStop) {
+      const band = element('li', '', 'ferd-bordi');
+      band.append(element('span', from), element('span', work + ' mín. ganga', 'ferd-bordi-ganga'));
+      items.push(band);
+      previousStop = from;
+    }
+    const row = element('div', '', 'ferd ferd-farin');
+    const departure = element('span', '', 'ferd-timi ferd-brott');
+    departure.append(element('span', timestring(ride.at)), element('small', 'Brottför'));
+    const arrival = element('span', '', 'ferd-timi ferd-koma');
+    arrival.append(element('span', timestring(atHome)), element('small', 'Heima'));
+    row.append(routesFor(ride.connection), element('span', ride.departed ? 'Farinn' : 'Of seint', 'ferd-bid'), departure, arrival);
+    const item = document.createElement('li');
+    item.append(row);
+    items.push(item);
+  };
   if (queued.length) {
     const band = element('li', '', 'ferd-bordi ferd-bordi-bidrod');
     band.append(element('span', 'Í biðröð'), element('span', queued.length + (queued.length === 1 ? ' ferð' : ' ferðir'), 'ferd-bordi-ganga'));
     items.push(band);
     queued.forEach(ride => addRow(ride, true));
   }
+  if (beint && predictions) items.push(moreButtons('fyrri', moreEarlier, listMore.earlier > 0));
+  earlier.forEach(addPastRow);
   shown.forEach(ride => addRow(ride, false));
+  if (beint && predictions) items.push(moreButtons('seinni', moreLater, listMore.later > 0));
   const empty = element('li', predictions ? 'Engar ferðir í boði.' : 'Næ ekki sambandi við Strætó.', 'ferd-tomt');
-  byId('ferdalisti').replaceChildren(...(items.length ? items : [empty]));
+  byId('ferdalisti').replaceChildren(...(shown.length || queued.length || earlier.length ? items : [empty]));
+}
+
+// Beinar ferðir á undan þeim sem listinn sýnir, nýjasta fyrst: fyrst vagnar sem eru ókomnir en nást
+// ekki lengur, svo nýfarnir vagnar úr tímatöflunni. Skilar null á meðan taflan er ósótt.
+function earlierDirect(rides, upcomingRides, now) {
+  const direct = rides.filter(ride => ride.connection.key === 'direct');
+  const missed = direct.filter(ride => ride.at >= now && !upcomingRides.includes(ride)).sort((a, b) => b.at - a.at);
+  const liveIds = new Set(direct.map(ride => ride.key.split(':')[1]));
+  const departed = farnar.before('13-heim', now, liveIds);
+  if (!departed) return farnar.ready ? missed : null;
+  return [...missed, ...departed.map(trip => ({key: 'farin:' + trip.tripId, at: trip.at, arrival: trip.arrival,
+    connection: connections[0], departed: true}))];
+}
+
+function moreButtons(kind, canShow, canHide) {
+  const item = element('li', '', 'ferd-meira');
+  if (canShow) {
+    const show = element('button', 'Sjá 2 ' + kind + ' ferðir');
+    show.type = 'button';
+    show.dataset.meira = kind;
+    item.append(show);
+  }
+  if (canHide) {
+    const hide = element('button', 'Fela');
+    hide.type = 'button';
+    hide.dataset.meira = 'fela-' + kind;
+    item.append(hide);
+  }
+  item.hidden = !canShow && !canHide;
+  return item;
 }
 
 async function refresh() {
@@ -400,6 +469,19 @@ async function refresh() {
 
 for (const id of main ? ['ferdalisti'] : ['next-direct', 'rides', 'direct-rides']) {
   byId(id).addEventListener('click', event => {
+    const more = event.target.closest('[data-meira]');
+    if (more) {
+      const kind = more.dataset.meira;
+      if (kind === 'fyrri') {
+        listMore.earlier += 2;
+        farnar.load().then(() => render(Date.now()));
+      }
+      if (kind === 'seinni') listMore.later += 2;
+      if (kind === 'fela-fyrri') listMore.earlier = 0;
+      if (kind === 'fela-seinni') listMore.later = 0;
+      render(Date.now());
+      return;
+    }
     const button = event.target.closest('[data-ride]') ?? event.target.closest('tr')?.querySelector('[data-ride]');
     if (!button) return;
     selected = button.dataset.ride;
@@ -439,7 +521,11 @@ document.querySelector('.ferdir-tools')?.addEventListener('click', event => {
     listView.most = sort.dataset.listSort === 'walk' && listView.sort === 'walk' ? !listView.most : false;
     listView.sort = sort.dataset.listSort;
   }
-  if (group) listView.group = listView.group === group.dataset.listGroup ? '' : group.dataset.listGroup;
+  if (group) {
+    listView.group = group.dataset.listGroup;
+    listMore.earlier = 0;
+    listMore.later = 0;
+  }
   try {
     localStorage.setItem(listKey, JSON.stringify(listView));
   } catch {
