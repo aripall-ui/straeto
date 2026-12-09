@@ -294,12 +294,13 @@ function walksFor(ride) {
 }
 
 function renderTripList(rides, now) {
-  // Ferð sem ekki næst lengur (komið fram yfir „Út úr vinnu“) er merkt í eina mínútu og svo falin.
+  // Ferð sem ekki næst lengur (komið fram yfir „Út úr vinnu“) er merkt „Of seint“ en helst í listanum
+  // þar til vagninn fer: notandinn getur enn náð honum með því að flýta sér.
   const leaveAt = ride => ride.at - walksFor(ride).work * minute;
-  const upcomingRides = rides.filter(ride => ride.at >= now && now <= leaveAt(ride) + minute).sort((a, b) => a.at - b.at);
+  const upcomingRides = rides.filter(ride => ride.at >= now).sort((a, b) => a.at - b.at);
   for (const ride of upcomingRides) {
     const leave = leaveAt(ride);
-    nextExpiry = Math.min(nextExpiry, (leave >= now ? leave : leave + minute) + 1);
+    nextExpiry = Math.min(nextExpiry, (leave >= now ? leave : ride.at) + 1);
   }
   // Ferðir í biðröð fara efst, óháð leiðavali og klukkustundarglugga.
   queue?.prune(now);
@@ -410,15 +411,12 @@ function renderTripList(rides, now) {
   byId('ferdalisti').replaceChildren(...(shown.length || queued.length || earlier.length ? items : [empty]));
 }
 
-// Beinar ferðir á undan þeim sem listinn sýnir, nýjasta fyrst: fyrst vagnar sem eru ókomnir en nást
-// ekki lengur, svo nýfarnir vagnar úr tímatöflunni. Skilar null á meðan taflan er ósótt.
+// Nýfarnar beinar ferðir (úr tímatöflunni), nýjasta fyrst. Skilar null á meðan taflan er ósótt.
 function earlierDirect(rides, upcomingRides, now) {
-  const direct = rides.filter(ride => ride.connection.key === 'direct');
-  const missed = direct.filter(ride => ride.at >= now && !upcomingRides.includes(ride)).sort((a, b) => b.at - a.at);
-  const liveIds = new Set(direct.map(ride => ride.key.split(':')[1]));
+  const liveIds = new Set(rides.filter(ride => ride.connection.key === 'direct').map(ride => ride.key.split(':')[1]));
   const departed = farnar.before('13-heim', now, liveIds);
-  if (!departed) return farnar.ready ? missed : null;
-  return [...missed, ...departed.map(trip => ({key: 'farin:' + trip.tripId, at: trip.at, arrival: trip.arrival,
+  if (!departed) return farnar.ready ? [] : null;
+  return [...departed.map(trip => ({key: 'farin:' + trip.tripId, at: trip.at, arrival: trip.arrival,
     connection: connections[0], departed: true}))];
 }
 

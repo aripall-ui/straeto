@@ -550,12 +550,13 @@ function walksFor(trip) {
 }
 
 function renderTripList(rides, now) {
-  // Ferð sem ekki næst lengur (komið fram yfir „Út úr húsi“) er merkt í eina mínútu og svo falin.
+  // Ferð sem ekki næst lengur (komið fram yfir „Út úr húsi“) er merkt „Of seint“ en helst í listanum
+  // þar til vagninn fer: notandinn getur enn náð honum með því að flýta sér.
   const leaveAt = trip => trip.at - walksFor(trip).home * minute;
-  const upcomingRides = rides.filter(trip => trip.at >= now && now <= leaveAt(trip) + minute).sort((a, b) => a.at - b.at);
+  const upcomingRides = rides.filter(trip => trip.at >= now).sort((a, b) => a.at - b.at);
   for (const trip of upcomingRides) {
     const leave = leaveAt(trip);
-    nextBoardChange = Math.min(nextBoardChange, (leave >= now ? leave : leave + minute) + 1);
+    nextBoardChange = Math.min(nextBoardChange, (leave >= now ? leave : trip.at) + 1);
   }
   // Ferðir í biðröð fara efst, óháð leiðavali og klukkustundarglugga.
   queue?.prune(now);
@@ -680,14 +681,12 @@ function renderTripList(rides, now) {
   focusTarget?.focus({preventScroll: true});
 }
 
-// Ferðir á 13 á undan þeim sem listinn sýnir, nýjasta fyrst: fyrst vagnar sem eru ókomnir en nást
-// ekki lengur, svo nýfarnir vagnar úr tímatöflunni. Skilar null á meðan taflan er ósótt.
+// Nýfarnar ferðir á 13 (úr tímatöflunni), nýjasta fyrst. Skilar null á meðan taflan er ósótt.
 function earlierDirect(rides, upcomingRides, now) {
-  const direct = rides.filter(trip => trip.number === '13');
-  const missed = direct.filter(trip => trip.at >= now && !upcomingRides.includes(trip)).sort((a, b) => b.at - a.at);
-  const departed = farnar.before('13', now, new Set(direct.map(trip => trip.key)));
-  if (!departed) return farnar.ready ? missed : null;
-  return [...missed, ...departed.map(trip => ({number: '13', key: 'farin:' + trip.tripId, at: trip.at,
+  const liveIds = new Set(rides.filter(trip => trip.number === '13').map(trip => trip.key));
+  const departed = farnar.before('13', now, liveIds);
+  if (!departed) return farnar.ready ? [] : null;
+  return [...departed.map(trip => ({number: '13', key: 'farin:' + trip.tripId, at: trip.at,
     arrival: trip.arrival, departed: true}))];
 }
 
