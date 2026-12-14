@@ -281,16 +281,21 @@ function serviceClosed(now, rides) {
 
 function renderNight(now) {
   const date = morningPlan.planDate(now);
-  byId('plan-heim').setAttribute('aria-expanded', String(nightOpen));
+  const toggle = byId('plan-heim');
+  toggle.setAttribute('aria-expanded', String(nightOpen));
+  toggle.textContent = nightOpen ? 'Fela heimferðir' : 'Plana heimferð morgundagsins';
   byId('plan-heim-listi').hidden = !nightOpen;
   if (!nightOpen) return;
   const plan = readPlan();
   const marked = new Set(plan?.date === date ? plan.trips : []);
   const afternoon = Date.parse(date) + 14 * 60 * minute;
   const evening = afternoon + 5 * 60 * minute;
+  const homeMinutes = morningPlan.homeWalk('Ásvallagata');
   const all = (farnar.on('13-heim', date) ?? []).filter(ride => ride.at >= afternoon);
   const rides = nightLate ? all : all.filter(ride => ride.at < evening || marked.has(ride.tripId));
-  byId('plan-heim-seinni').hidden = rides.length === all.length;
+  const more = byId('plan-heim-seinni');
+  more.hidden = !nightLate && rides.length === all.length;
+  more.textContent = nightLate ? 'Fela seinni ferðir' : 'Sjá seinni ferðir';
   const label = morningPlan.dateLabel(date);
   byId('plan-heim-dagur').textContent = label.charAt(0).toUpperCase() + label.slice(1);
   byId('plan-heim-ferdir').replaceChildren(...rides.map(ride => {
@@ -300,7 +305,7 @@ function renderNight(now) {
     button.setAttribute('aria-pressed', String(marked.has(ride.tripId)));
     const badge = element('span', '13', 'route route-13');
     button.append(badge, element('b', timestring(ride.at)),
-      element('span', ride.arrival == null ? '' : 'Koma ' + timestring(ride.arrival), 'plan-heim-koma'),
+      element('span', ride.arrival == null ? '' : 'Heimkoma kl. ' + timestring(ride.arrival + homeMinutes * minute), 'plan-heim-koma'),
       element('span', marked.has(ride.tripId) ? '✓ Merkt' : 'Merkja', 'plan-heim-merki'));
     const item = document.createElement('li');
     item.append(button);
@@ -594,7 +599,7 @@ if (main) {
     render(Date.now());
   });
   byId('plan-heim-seinni').addEventListener('click', () => {
-    nightLate = true;
+    nightLate = !nightLate;
     render(Date.now());
   });
   byId('plan-heim-ferdir').addEventListener('click', event => {
