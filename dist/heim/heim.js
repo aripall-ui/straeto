@@ -149,8 +149,9 @@ function renderCountdown(now) {
   const value = countdown(featured?.at, now);
   if (node.textContent !== value) node.textContent = value;
   node.classList.toggle('countdown-long', value.startsWith('Fer ') || value.startsWith('Eftir '));
-  const mode = byId('countdown-mode');
-  if (mode) mode.textContent = showCountdown ? 'Sýna klukku' : 'Sýna niðurtalningu';
+  for (const button of document.querySelectorAll('[data-timi]')) {
+    button.setAttribute('aria-pressed', String((button.dataset.timi === 'nidurtalning') === showCountdown));
+  }
   const leg = featured?.connection.legs[0];
   if (main) naerkort.update(featured && {route: leg.number, board: leg.board, at: featured.at, key: featured.key,
     lat: featured.lat, lng: featured.lng});
@@ -600,8 +601,10 @@ walkButtons.forEach(button => {
 });
 
 byId('refresh').addEventListener('click', refresh);
-byId('countdown-mode')?.addEventListener('click', () => {
-  showCountdown = !showCountdown;
+document.querySelector('.timi-val')?.addEventListener('click', event => {
+  const button = event.target.closest('[data-timi]');
+  if (!button) return;
+  showCountdown = button.dataset.timi === 'nidurtalning';
   try { localStorage.setItem(countdownKey, showCountdown ? '1' : '0'); } catch {}
   renderCountdown(Date.now());
 });

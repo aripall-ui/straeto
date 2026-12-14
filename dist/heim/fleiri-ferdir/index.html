@@ -12,10 +12,10 @@
 <meta name="apple-mobile-web-app-title" content="Í vinnuna">
 <script src="../../att.js?v=1" data-att="heim"></script>
 <script src="../../theme.js"></script>
-<link rel="stylesheet" href="../../heim/style.css?v=nidurtalning">
+<link rel="stylesheet" href="../../heim/style.css?v=timaval">
 <link rel="stylesheet" href="../../commute-status.css?v=footer">
 <script src="../../commute-status.js?v=timing-label" defer></script>
-<script src="../../heim/heim.js?v=nidurtalning" defer></script>
+<script src="../../heim/heim.js?v=timaval" defer></script>
 </head>
 <body data-view="all">
 <main>
@@ -34,7 +34,7 @@
 <section class="board" aria-labelledby="chosen">
 <header class="board-header chosen-heading"><div class="chosen-route" id="chosen-route"></div><h2 id="chosen">RÚV → Ásvallagata</h2></header>
 <div class="hero">
-<div><span class="label" id="origin">RÚV</span><div id="countdown" class="countdown">–:––</div><button id="countdown-mode" class="text-button" type="button">Sýna niðurtalningu</button><p id="commute-time-source" class="commute-time-source"></p><p id="transfer" class="label" hidden></p><button id="next-ride" class="text-button" type="button" hidden>Sýna næsta 13</button></div>
+<div><div class="hero-efst"><span class="label" id="origin">RÚV</span><div class="timi-val" role="group" aria-label="Sýna brottför sem"><button type="button" data-timi="klukka" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g></svg>Klukka</button><button type="button" data-timi="nidurtalning" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 2.5h5M18 6.5l1.5-1.5"/></g></svg>Niðurtalning</button></div></div><div id="countdown" class="countdown">–:––</div><p id="commute-time-source" class="commute-time-source"></p><p id="transfer" class="label" hidden></p><button id="next-ride" class="text-button" type="button" hidden>Sýna næsta 13</button></div>
 <dl><div><dt>Brottför</dt><dd id="departure">—</dd></div><div class="hero-duration"><dt>Ferðatími</dt><dd id="duration">—</dd></div><div><dt id="arrival-label">Koma á Ásvallagötu</dt><dd id="arrival">—</dd></div></dl>
 </div>
 </section>
