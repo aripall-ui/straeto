@@ -66,11 +66,11 @@
 .ferdir-leidir .ferdir-planad svg { width:18px; height:18px; flex:none; }
 /* Leiðamerkin í „Allt“ skarast eins og spil á hendi. */
 .ferdir-litil { gap:0; padding-inline:2px; }
-.ferdir-litil .route { position:relative; min-width:0; place-items:center start; padding:2px 9px 2px 4px; box-shadow:0 0 0 1.5px var(--paper), 0 1px 2px rgb(0 0 0 / .18); transform:rotate(var(--spil, 0deg)); }
+.ferdir-litil .route { position:relative; min-width:0; place-items:center start; padding:2px 9px 2px 4px; box-shadow:0 0 0 1.5px var(--paper), 0 1px 2px rgb(0 0 0 / .18); }
 .ferdir-litil .route + .route { margin-left:-7px; }
 .ferdir-litil .route:last-child { padding-right:4px; }
-.ferdir-litil .route:nth-child(1) { --spil:-6deg; z-index:1; }
-.ferdir-litil .route:nth-child(2) { --spil:-2deg; z-index:2; top:-1px; }
-.ferdir-litil .route:nth-child(3) { --spil:2deg; z-index:3; top:-1px; }
-.ferdir-litil .route:nth-child(4) { --spil:6deg; z-index:4; }
+.ferdir-litil .route:nth-child(1) { z-index:1; }
+.ferdir-litil .route:nth-child(2) { z-index:2; }
+.ferdir-litil .route:nth-child(3) { z-index:3; }
+.ferdir-litil .route:nth-child(4) { z-index:4; }
 .ferdir-leidir button[aria-pressed=true] .ferdir-litil .route { box-shadow:0 0 0 1.5px var(--inset), 0 1px 2px rgb(0 0 0 / .18); }
