@@ -31,3 +31,9 @@
 .weather-source a { color:inherit; }
 @media (max-width:360px) { .weather-grid dd { white-space:normal; } }
 @media (prefers-reduced-motion:reduce) { .weather-chevron { transition:none; } }
+/* „Á morgun“ í flísinni og val milli næstu ferðar og morgundagsins í spjaldinu. */
+.weather-day { color:var(--signal); font-weight:700; }
+.weather-when { display:flex; gap:6px; margin:0 0 12px; }
+.weather-when[hidden] { display:none; }
+.weather-when button { flex:1; min-height:36px; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font:inherit; font-size:.85rem; cursor:pointer; }
+.weather-when button[aria-pressed=true] { border-color:var(--signal); background:var(--inset); color:var(--signal); font-weight:700; }

@@ -1,7 +1,10 @@
 'use strict';
 
+// Veðurspá Open-Meteo fyrir Vesturbæ. Á forsíðu Í vinnuna er flís og spjald;
+// á öðrum síðum (t.d. Heim) er einingin bara notuð fyrir summary() í morgunflísinni.
 const commuteWeather = (() => {
   const hour = 3600000;
+  const day = 24 * hour;
   const query = new URLSearchParams({
     latitude: '64.147',
     longitude: '-21.954',
@@ -12,26 +15,33 @@ const commuteWeather = (() => {
     forecast_days: '3',
     past_days: '1'
   });
-  const card = document.getElementById('commute-weather');
-  const period = document.getElementById('commute-weather-period');
-  const values = document.getElementById('commute-weather-values');
-  const feels = document.getElementById('commute-feels');
-  const range = document.getElementById('commute-range');
-  const icon = document.getElementById('commute-weather-icon');
-  const condition = document.getElementById('commute-weather-condition');
-  const gusts = document.getElementById('commute-gusts');
-  const precipitation = document.getElementById('commute-precipitation');
-  const status = document.getElementById('commute-weather-status');
-  const ice = document.getElementById('commute-ice');
-  const iceFlag = document.getElementById('commute-ice-flag');
-  const toggle = document.getElementById('commute-weather-toggle');
-  const summaryTemperature = document.getElementById('commute-summary-temperature');
-  const summaryLine = document.getElementById('commute-summary-line');
+  const byId = id => document.getElementById(id);
+  const card = byId('commute-weather');
+  const period = byId('commute-weather-period');
+  const values = byId('commute-weather-values');
+  const feels = byId('commute-feels');
+  const range = byId('commute-range');
+  const icon = byId('commute-weather-icon');
+  const condition = byId('commute-weather-condition');
+  const gusts = byId('commute-gusts');
+  const precipitation = byId('commute-precipitation');
+  const status = byId('commute-weather-status');
+  const ice = byId('commute-ice');
+  const iceFlag = byId('commute-ice-flag');
+  const toggle = byId('commute-weather-toggle');
+  const summaryDay = byId('commute-summary-day');
+  const summaryTemperature = byId('commute-summary-temperature');
+  const summaryLine = byId('commute-summary-line');
+  const when = byId('commute-weather-when');
+  const whenNow = byId('commute-weather-now');
+  const whenMorning = byId('commute-weather-morning');
   const openKey = 'i-vinnuna-weather-open';
   let open = false;
   try { open = localStorage.getItem(openKey) === '1'; } catch {}
   const decimal = new Intl.NumberFormat('is-IS', {maximumFractionDigits: 1});
+  const weekdays = ['sunnudag', 'mánudag', 'þriðjudag', 'miðvikudag', 'fimmtudag', 'föstudag', 'laugardag'];
   let view;
+  let showMorning = false;
   let forecast;
   let dailyForecast;
   let updated = -Infinity;
@@ -44,6 +54,14 @@ const commuteWeather = (() => {
 
   function value(number, unit, digits = 0) {
     return Number.isFinite(number) ? decimal.format(digits ? number : Math.round(number) || 0) + unit : '—';
+  }
+
+  // „Á morgun“ / „Á fimmtudag“ ef spáin er ekki fyrir daginn í dag, annars tómt.
+  function dayLabel(at, now = Date.now()) {
+    const date = timeKey(at).slice(0, 10);
+    if (date === timeKey(now).slice(0, 10)) return '';
+    if (date === timeKey(now + day).slice(0, 10)) return 'Á morgun';
+    return 'Á ' + weekdays[new Date(at).getUTCDay()];
   }
 
   function iceHint(startIndex, endIndex) {
@@ -73,56 +91,106 @@ const commuteWeather = (() => {
     return ['cloud', '', ''];
   }
 
-  function paint() {
-    if (!view) return;
-    const start = Math.floor(view.at / hour) * hour;
-    const end = start + hour;
+  // Spáin fyrir klukkustundina sem `at` lendir í, eða null ef hún er ekki til (eða of gömul).
+  function reading(at) {
+    const start = Math.floor(at / hour) * hour;
     const startKey = timeKey(start);
-    const endKey = timeKey(end);
-    period.textContent = startKey.slice(11, 13) + '–' + endKey.slice(11, 13);
+    const endKey = timeKey(start + hour);
     const startIndex = forecast?.time.indexOf(startKey) ?? -1;
     const endIndex = forecast?.time.indexOf(endKey) ?? -1;
-    const available = startIndex >= 0 && endIndex >= 0 && Date.now() - updated <= 90 * 60000;
-    toggle.hidden = !available;
+    if (startIndex < 0 || endIndex < 0 || Date.now() - updated > 90 * 60000) return null;
+    const amount = forecast.precipitation?.[endIndex];
+    return {
+      startKey, endKey, startIndex, endIndex, amount,
+      sky: sky(forecast.weather_code?.[startIndex], forecast.is_day?.[startIndex] === 1),
+      temperature: value(forecast.temperature_2m?.[startIndex], '°'),
+      wind: value(forecast.wind_speed_10m?.[startIndex], ' m/s'),
+      rain: Number.isFinite(amount) && amount >= 0.1 ? value(amount, ' mm', 1) : '',
+      ice: iceHint(startIndex, endIndex)
+    };
+  }
+
+  function ensureFresh() {
+    const now = Date.now();
+    if (!pending && now - updated >= 20 * 60000 && now - attempt >= 2 * 60000) pending = refresh();
+  }
+
+  // Næsta planaða brottför (frá morgundagur.js), ef hún er ekki í dag.
+  function nextMorning() {
+    if (typeof morgundagur === 'undefined') return null;
+    const plan = morgundagur.next();
+    return plan.at != null && dayLabel(plan.at) ? plan.at : null;
+  }
+
+  function paint() {
+    if (!view || !card) return;
+    const morning = nextMorning();
+    if (morning == null) showMorning = false;
+    const at = showMorning ? morning : view.at;
+    const label = dayLabel(at);
+    when.hidden = morning == null;
+    if (morning != null) {
+      whenNow.setAttribute('aria-pressed', String(!showMorning));
+      whenMorning.setAttribute('aria-pressed', String(showMorning));
+      whenMorning.textContent = dayLabel(morning) + ' kl. ' + timeKey(morning).slice(11, 16);
+    }
+    const now = reading(at);
+    period.textContent = (label ? label + ' ' : '') +
+      timeKey(Math.floor(at / hour) * hour).slice(11, 13) + '–' + timeKey(Math.floor(at / hour) * hour + hour).slice(11, 13);
+    toggle.hidden = !now;
     toggle.setAttribute('aria-expanded', String(open));
-    values.hidden = !available || !open;
-    status.hidden = available;
+    values.hidden = !now || !open;
+    status.hidden = Boolean(now);
     ice.hidden = true;
     iceFlag.hidden = true;
+    summaryDay.hidden = !label;
+    summaryDay.textContent = label;
     delete toggle.dataset.ice;
-    if (!available) {
+    if (!now) {
       delete card.dataset.sky;
       status.textContent = pending ? 'Sæki veðurspá…' : 'Veðurspá næst ekki fyrir þennan tíma.';
       return;
     }
-    const dateIndex = dailyForecast?.time?.indexOf(startKey.slice(0, 10)) ?? -1;
-    const [theme, symbol, description] = sky(forecast.weather_code?.[startIndex], forecast.is_day?.[startIndex] === 1);
+    const {startIndex, endIndex, amount} = now;
+    const dateIndex = dailyForecast?.time?.indexOf(now.startKey.slice(0, 10)) ?? -1;
+    const [theme, symbol, description] = now.sky;
     card.dataset.sky = theme;
     icon.textContent = symbol;
     condition.textContent = description || '—';
-    summaryTemperature.textContent = value(forecast.temperature_2m?.[startIndex], '°');
+    summaryTemperature.textContent = now.temperature;
     feels.textContent = value(forecast.apparent_temperature?.[startIndex], ' °C');
     range.textContent = value(dailyForecast?.temperature_2m_min?.[dateIndex], '') + ' / ' +
       value(dailyForecast?.temperature_2m_max?.[dateIndex], ' °C');
     gusts.textContent = value(forecast.wind_gusts_10m?.[endIndex], ' m/s');
     const chance = forecast.precipitation_probability?.[endIndex];
-    const amount = forecast.precipitation?.[endIndex];
     precipitation.textContent = [Number.isFinite(chance) ? value(chance, '%') : '',
       Number.isFinite(amount) ? value(amount, ' mm', 1) : ''].filter(Boolean).join(' · ') || '—';
-    summaryLine.textContent = ['', value(forecast.wind_speed_10m?.[startIndex], ' m/s'),
-      Number.isFinite(amount) && amount >= 0.1 ? value(amount, ' mm', 1) : ''].filter((part, i) => !i || part).join(' · ');
-    const hint = iceHint(startIndex, endIndex);
-    ice.textContent = hint;
-    ice.hidden = !hint;
-    iceFlag.hidden = !hint;
-    if (hint) toggle.dataset.ice = '';
+    summaryLine.textContent = ['', now.wind, now.rain].filter((part, i) => !i || part).join(' · ');
+    ice.textContent = now.ice;
+    ice.hidden = !now.ice;
+    iceFlag.hidden = !now.ice;
+    if (now.ice) toggle.dataset.ice = '';
   }
 
-  toggle.addEventListener('click', () => {
-    open = !open;
-    try { localStorage.setItem(openKey, open ? '1' : '0'); } catch {}
+  function changed() {
     paint();
-  });
+    document.dispatchEvent(new Event('vedur'));
+  }
+
+  if (card) {
+    toggle.addEventListener('click', () => {
+      open = !open;
+      try { localStorage.setItem(openKey, open ? '1' : '0'); } catch {}
+      paint();
+    });
+    when.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      showMorning = button === whenMorning;
+      paint();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
+  }
 
   async function refresh() {
     attempt = Date.now();
@@ -141,11 +209,12 @@ const commuteWeather = (() => {
     } finally {
       clearTimeout(timeout);
       pending = undefined;
-      paint();
+      changed();
     }
   }
 
   function show(mode, at) {
+    if (!card) return;
     if (!mode || !Number.isFinite(at)) {
       view = undefined;
       card.hidden = true;
@@ -153,10 +222,22 @@ const commuteWeather = (() => {
     }
     view = {at};
     card.hidden = false;
-    const now = Date.now();
-    if (!pending && now - updated >= 20 * 60000 && now - attempt >= 2 * 60000) pending = refresh();
+    ensureFresh();
     paint();
   }
 
-  return {show};
+  // Stutt samantekt fyrir aðrar einingar (morgunflísin): null meðan spá vantar.
+  function summary(at) {
+    if (!Number.isFinite(at)) return null;
+    ensureFresh();
+    const result = reading(at);
+    if (!result) return null;
+    return {
+      day: dayLabel(at), symbol: result.sky[1], temperature: result.temperature,
+      wind: result.wind, rain: result.rain, ice: Boolean(result.ice)
+    };
+  }
+
+  return {show, summary};
 })();
+document.dispatchEvent(new Event('vedur'));
