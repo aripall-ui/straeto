@@ -59,9 +59,18 @@
 .ferd-farin > :not(.ferd-bid) { opacity:.45; }
 .ferd-farin .ferd-bid { color:var(--muted); font-size:.95rem; }
 /* Þriðji hnappurinn „Planað“ (bara Í vinnuna, þegar plan er til fyrir daginn). */
-.ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) { grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr) minmax(0,.85fr); gap:6px; }
+.ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) { grid-template-columns:minmax(0,.95fr) minmax(0,.9fr) minmax(0,1.15fr); gap:6px; }
 .ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) button { gap:5px; padding:4px 5px; font-size:.88rem; }
 .ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) .ferdir-beint .route { min-width:1.9rem; padding:3px 4px; font-size:.9rem; }
-.ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) .ferdir-litil .route { min-width:1.2rem; padding:2px 2px; font-size:.7rem; }
 .ferdir-leidir button[hidden] { display:none; }
 .ferdir-leidir .ferdir-planad svg { width:18px; height:18px; flex:none; }
+/* Leiðamerkin í „Allt“ skarast eins og spil á hendi. */
+.ferdir-litil { gap:0; padding-inline:2px; }
+.ferdir-litil .route { position:relative; min-width:0; place-items:center start; padding:2px 9px 2px 4px; box-shadow:0 0 0 1.5px var(--paper), 0 1px 2px rgb(0 0 0 / .18); transform:rotate(var(--spil, 0deg)); }
+.ferdir-litil .route + .route { margin-left:-7px; }
+.ferdir-litil .route:last-child { padding-right:4px; }
+.ferdir-litil .route:nth-child(1) { --spil:-6deg; z-index:1; }
+.ferdir-litil .route:nth-child(2) { --spil:-2deg; z-index:2; top:-1px; }
+.ferdir-litil .route:nth-child(3) { --spil:2deg; z-index:3; top:-1px; }
+.ferdir-litil .route:nth-child(4) { --spil:6deg; z-index:4; }
+.ferdir-leidir button[aria-pressed=true] .ferdir-litil .route { box-shadow:0 0 0 1.5px var(--inset), 0 1px 2px rgb(0 0 0 / .18); }

@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="morning-plan.css?v=morning-countdown">
 <link rel="stylesheet" href="morgundagur.css?v=1">
 <link rel="stylesheet" href="naerkort.css?v=3">
-<link rel="stylesheet" href="ferdalisti.css?v=planad">
+<link rel="stylesheet" href="ferdalisti.css?v=spil2">
 <link rel="stylesheet" href="commute-weather.css?v=morgunn">
 <script src="commute-status.js?v=timing-label" defer></script>
 <script src="morning-plan.js?v=gongutimar" defer></script>
@@ -94,9 +94,9 @@
 <button type="button" data-list-sort="walk" aria-pressed="false">Labb</button>
 </div>
 <div class="ferdir-leidir" role="group" aria-label="Sýna leiðir">
+<button type="button" class="ferdir-planad" data-list-group="planad" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></g></svg>Planað</button>
 <button type="button" class="ferdir-beint" data-list-group="beint" aria-pressed="false"><span class="route route-13">13</span>Beint</button>
 <button type="button" data-list-group="allt" aria-pressed="true"><span class="ferdir-litil"><span class="route route-13">13</span><span class="route route-1">1</span><span class="route route-3">3</span><span class="route route-6">6</span></span>Allt</button>
-<button type="button" class="ferdir-planad" data-list-group="planad" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></g></svg>Planað</button>
 </div>
 </div>
 <ul id="ferdalisti" class="ferdalisti" aria-label="Ferðir"></ul>
