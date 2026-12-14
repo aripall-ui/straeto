@@ -544,7 +544,7 @@ function renderPrimary(now) {
 function walksFor(trip) {
   const weekly = morningPlan.weekdayPlan();
   const from = morningPlan.routes[trip.number].from;
-  const home = weekly?.homeWalking?.[from] ?? morningPlan.homeWalkDefaults[from] ?? 0;
+  const home = morningPlan.homeWalk(from, weekly);
   const work = morningPlan.destinationWalk(trip, weekly?.walking);
   return {from, home, work, total: home + work, inWork: morningPlan.workArrival(trip, weekly?.walking)};
 }

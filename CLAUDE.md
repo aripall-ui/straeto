@@ -57,6 +57,7 @@ Hægt er að athuga setningafræði með `node --check dist/**/*.js`. Engin sjá
 - **Allar slóðir eru afstæðar** því vefurinn er hýstur í undirmöppu (`/straeto/`). Aldrei nota `/eitthvað`. Í JS skal nota `appRoot`, `plannerRoot` eða `heimRoot` (reiknuð úr `document.currentScript.src`). Prófa má undir undirmöppu með symlink: `ln -s $PWD/dist /tmp/www/straeto && python3 -m http.server --directory /tmp/www`.
 - **Cache-busting:** HTML-síðurnar hlaða skrám með `?v=<heiti>`. Þegar JS eða CSS breytist þarf að breyta `v=`-gildinu í öllum HTML-skrám sem hlaða skránni.
 - **`localStorage`-lyklar** (`i-vinnuna-*`) geyma vistuð plön notandans. Ekki endurnefna þá án yfirfærslu.
+- **Göngutímar** eru í `i-vinnuna-gongutimar` (`{homeWalking, walking}`), settir á „Undirbúa morguninn“ og vistaðir strax. Þeir gilda á undan tímum sem fylgja plönum. Notaðu alltaf `morningPlan.homeWalk(stopp)`, `morningPlan.workWalk(stopp)` eða `morningPlan.walkTimes()`, aldrei `homeWalkDefaults` beint. Heim notar `walking` fyrir göngu úr vinnu að RÚV, Kringlunni og Kringlumýrarbraut.
 - **Tími:** Notar `Atlantic/Reykjavik`. GTFS-tímar yfir 24:00 tilheyra fyrri þjónustudegi.
 - Fastar forsendur: 40 mín. til að gera sig til, 100 skref á mínútu, 13 er aðalleið.
 - Breyttu sem minnstu í hvert sinn og haltu útliti og orðalagi nema beðið sé um annað. Notandinn hefur skýrar skoðanir á hönnuninni (sjá kafla 6 og 9 í handoff).

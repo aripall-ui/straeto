@@ -287,8 +287,11 @@ function walksFor(ride) {
   const {connection} = ride;
   const exit = connection.label.split(' → ').at(-1);
   const [exitName, minutes] = homeWalk[exit] ?? [exit, 0];
-  const home = minutes ?? morningPlan.weekdayPlan()?.homeWalking?.['Ásvallagata'] ?? morningPlan.homeWalkDefaults['Ásvallagata'];
-  const work = workWalk[connection.from] ?? 0;
+  const home = minutes ?? morningPlan.homeWalk('Ásvallagata');
+  // Ganga úr vinnu að stoppi: sami tími og notandinn setti „Frá stoppi í vinnu“ (RÚV, Kringlan,
+  // Kringlumýrarbraut), annars gróf áætlun hér efst.
+  const saved = morningPlan.walkTimes().walking[connection.from.replace('\u00ad', '')];
+  const work = saved ?? workWalk[connection.from] ?? 0;
   return {from: connection.from, work, home, exitName, total: work + home,
     atHome: ride.arrival == null ? null : ride.arrival + home * minute};
 }

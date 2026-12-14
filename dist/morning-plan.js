@@ -8,6 +8,9 @@ const morningPlan = (() => {
   const key = 'i-vinnuna-morning-plans';
   const weeklyKey = 'i-vinnuna-weekday-plan';
   const preferredKey = 'i-vinnuna-preferred-trip';
+  // Göngutímar notandans: {homeWalking: {stopp: mín.}, walking: {endastopp: mín.}}. Settir einu sinni
+  // á „Undirbúa morguninn“ og gilda fyrir allar ferðir, á undan tímum sem vistuðust með eldri plönum.
+  const walkKey = 'i-vinnuna-gongutimar';
   const routes = {
     '13': {from: 'Ásvallagata', fromLabel: 'Frá Ásvallagötu', to: 'RÚV'},
     '1': {from: 'Háskóli Íslands B', fromLabel: 'Frá Háskóla Íslands B', to: 'Kringlumýrarbraut'},
@@ -52,6 +55,29 @@ const morningPlan = (() => {
     } catch {
       return {};
     }
+  }
+
+  function walkTimes() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(walkKey));
+      return {homeWalking: {...saved?.homeWalking}, walking: {...saved?.walking}};
+    } catch {
+      return {homeWalking: {}, walking: {}};
+    }
+  }
+
+  function saveWalkTimes(times) {
+    localStorage.setItem(walkKey, JSON.stringify({homeWalking: times.homeWalking, walking: times.walking}));
+  }
+
+  // Ganga heiman að stoppi: vistaður tími, svo tími úr plani (eldri vistun), svo sjálfgefinn.
+  function homeWalk(stop, plan = weekdayPlan()) {
+    return walkTimes().homeWalking[stop] ?? plan?.homeWalking?.[stop] ?? homeWalkDefaults[stop] ?? 0;
+  }
+
+  // Ganga frá stoppi í vinnu (eða frá vinnu að stoppi). Óþekkt teljast 0 mínútur.
+  function workWalk(stop, plan = weekdayPlan()) {
+    return walkTimes().walking[stop] ?? plan?.walking?.[stop] ?? 0;
   }
 
   function weekdayPlan() {
@@ -172,7 +198,8 @@ const morningPlan = (() => {
   }
 
   function destinationWalk(ride, walking) {
-    return walking?.[routes[ride.number].to] ?? 0;
+    const stop = routes[ride.number].to;
+    return walkTimes().walking[stop] ?? walking?.[stop] ?? 0;
   }
 
   function workArrival(ride, walking) {
@@ -182,7 +209,7 @@ const morningPlan = (() => {
 
   function journeyTimes(ride, plan) {
     const stop = routes[ride.number].from;
-    const homeWalk = plan.homeWalking?.[stop] ?? homeWalkDefaults[stop];
+    const homeWalk = walkTimes().homeWalking[stop] ?? plan.homeWalking?.[stop] ?? homeWalkDefaults[stop];
     const workWalk = destinationWalk(ride, plan.walking);
     const leave = ride.at - homeWalk * minute;
     return {
@@ -201,6 +228,7 @@ const morningPlan = (() => {
   return {
     minute, routes, readyMinutes, readAll, homeWalkDefaults, today, planDate, time, dateLabel, tripKey, read,
     save, removeRides, clearPast, timetableRides, destinationWalk, workArrival, journeyTimes, late, weekdayPlan,
-    hasOverride, saveWeekday, useWeekday, removeWeekday, slotTime, preferred, setPreferred
+    hasOverride, saveWeekday, useWeekday, removeWeekday, slotTime, preferred, setPreferred,
+    walkTimes, saveWalkTimes, homeWalk, workWalk
   };
 })();

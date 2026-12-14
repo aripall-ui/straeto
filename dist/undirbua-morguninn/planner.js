@@ -45,12 +45,24 @@ function addWalkInputs(id, stops, values, defaults = {}) {
       if (input.validity.valid) {
         if (input.value === '') delete values[stop];
         else values[stop] = Number(input.value);
+        saveWalkTimes();
       }
       updateOptions();
     });
     walkInputs.push({stop, input, values});
     label.append(input);
     byId(id).append(label);
+  }
+}
+
+// Göngutímar vistast strax og gilda fyrir allar ferðir og daga, ekki bara þetta plan.
+function saveWalkTimes() {
+  const status = byId('plan-walk-saved');
+  try {
+    morningPlan.saveWalkTimes({homeWalking, walking});
+    status.textContent = 'Göngutímar vistaðir.';
+  } catch {
+    status.textContent = 'Ekki tókst að vista göngutíma í þessum vafra.';
   }
 }
 
@@ -151,9 +163,10 @@ function resetDate() {
   deadline.value = existingPlan?.deadline ?? '09:45';
   chosen.clear();
   for (const ride of existingPlan?.rides ?? []) chosen.add(morningPlan.tripKey(ride));
+  const savedWalks = morningPlan.walkTimes();
   for (const {stop, input, values} of walkInputs) {
     const field = values === homeWalking ? 'homeWalking' : 'walking';
-    const value = (existingPlan ?? weekly)?.[field]?.[stop];
+    const value = savedWalks[field][stop] ?? (existingPlan ?? weekly)?.[field]?.[stop];
     input.value = value ?? '';
     if (value == null) delete values[stop];
     else values[stop] = value;
