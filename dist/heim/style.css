@@ -155,9 +155,9 @@ th:not(:first-child),td:not(:first-child){text-align:right}
 /* Klukka | Niðurtalning efst í hægra horni gula reitsins. */
 .hero-efst{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .timi-val{display:inline-flex;flex:none;padding:2px;border:1px solid color-mix(in srgb,currentColor 22%,transparent);border-radius:999px;background:color-mix(in srgb,currentColor 7%,transparent)}
-.timi-val button{display:inline-flex;align-items:center;gap:4px;min-height:30px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:.78rem;font-weight:700;white-space:nowrap;cursor:pointer}
-.timi-val svg{width:15px;height:15px;flex:none}
+.timi-val button{display:inline-flex;align-items:center;gap:3px;min-height:24px;padding:0 8px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:inherit;font-size:.7rem;font-weight:700;white-space:nowrap;cursor:pointer}
+.timi-val svg{width:12px;height:12px;flex:none}
 .timi-val button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0 / .16)}
 .timi-val button:focus-visible{outline:2px solid var(--signal);outline-offset:1px}
-@media(max-width:360px){.timi-val button{padding:0 8px;font-size:.72rem}}
+@media(max-width:360px){.timi-val button{padding:0 6px;font-size:.66rem}}
 :root:not([data-theme=light]) .timi-val button[aria-pressed=true]{background:#2d4a78;color:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .35)}
