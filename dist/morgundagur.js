@@ -12,7 +12,6 @@ const morgundagur = (() => {
   const cardTitle = document.getElementById('morgun-kort-titill');
   const chipLabel = document.getElementById('morgun-flis-dagur');
   const chipTime = document.getElementById('morgun-flis-timi');
-  const chipWeather = document.getElementById('morgun-flis-vedur');
   const savedBoard = document.getElementById('saved-morning');
   const weekdays = ['Sun.', 'Mán.', 'Þri.', 'Mið.', 'Fim.', 'Fös.', 'Lau.'];
   const iso = timestamp => new Date(timestamp).toISOString().slice(0, 10);
@@ -70,21 +69,11 @@ const morgundagur = (() => {
         chipLabel.textContent = dayLabel(plan.date, now);
         chipTime.textContent = morningPlan.time(plan.at);
       }
-      // Veðurspá fyrir brottförina (commute-weather.js), dagurinn sést þegar í flísinni.
-      const weather = plan.at != null && typeof commuteWeather !== 'undefined' ? commuteWeather.summary(plan.at) : null;
-      chipWeather.hidden = !weather;
-      chip.querySelector('.visually-hidden').textContent = 'Breyta plani: ';
-      if (weather) {
-        chipWeather.textContent = [weather.symbol, weather.temperature, weather.wind].filter(Boolean).join(' ');
-        if (weather.ice) chipWeather.append(' ', Object.assign(document.createElement('span'), {className: 'halka', textContent: 'Hálka'}));
-        chip.querySelector('.visually-hidden').textContent = 'Breyta plani (veðurspá ' + weather.temperature + ', ' + weather.wind + '): ';
-      }
     }
   }
 
   if (savedBoard) new MutationObserver(paint).observe(savedBoard, {attributes: true, attributeFilter: ['hidden']});
   addEventListener('storage', paint);
-  document.addEventListener('vedur', paint);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) paint(); });
   setInterval(paint, minute);
   paint();

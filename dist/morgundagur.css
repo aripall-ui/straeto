@@ -14,7 +14,3 @@
 .morgun-flis .morgun-flis-breyta { color:var(--muted); font-weight:600; }
 .morgun-kort[hidden], .morgun-flis[hidden] { display:none; }
 .morgun-kort:focus-visible, .morgun-flis:focus-visible { outline:2px solid var(--signal); outline-offset:3px; }
-.morgun-flis-vedur { color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums; }
-.morgun-flis-vedur::before { content:"· "; color:var(--muted); font-weight:400; }
-.morgun-flis-vedur[hidden] { display:none; }
-.morgun-flis-vedur .halka { color:var(--late); font-weight:750; }

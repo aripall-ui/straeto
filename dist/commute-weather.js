@@ -1,7 +1,6 @@
 'use strict';
 
-// Veðurspá Open-Meteo fyrir Vesturbæ. Á forsíðu Í vinnuna er flís og spjald;
-// á öðrum síðum (t.d. Heim) er einingin bara notuð fyrir summary() í morgunflísinni.
+// Veðurspá Open-Meteo fyrir Vesturbæ: flís og spjald á forsíðu Í vinnuna.
 const commuteWeather = (() => {
   const hour = 3600000;
   const day = 24 * hour;
@@ -172,11 +171,6 @@ const commuteWeather = (() => {
     if (now.ice) toggle.dataset.ice = '';
   }
 
-  function changed() {
-    paint();
-    document.dispatchEvent(new Event('vedur'));
-  }
-
   if (card) {
     toggle.addEventListener('click', () => {
       open = !open;
@@ -209,7 +203,7 @@ const commuteWeather = (() => {
     } finally {
       clearTimeout(timeout);
       pending = undefined;
-      changed();
+      paint();
     }
   }
 
@@ -226,18 +220,5 @@ const commuteWeather = (() => {
     paint();
   }
 
-  // Stutt samantekt fyrir aðrar einingar (morgunflísin): null meðan spá vantar.
-  function summary(at) {
-    if (!Number.isFinite(at)) return null;
-    ensureFresh();
-    const result = reading(at);
-    if (!result) return null;
-    return {
-      day: dayLabel(at), symbol: result.sky[1], temperature: result.temperature,
-      wind: result.wind, rain: result.rain, ice: Boolean(result.ice)
-    };
-  }
-
-  return {show, summary};
+  return {show};
 })();
-document.dispatchEvent(new Event('vedur'));
