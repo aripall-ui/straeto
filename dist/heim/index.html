@@ -13,7 +13,7 @@
 <script src="../att.js?v=1" data-att="heim" data-forsida></script>
 <link rel="stylesheet" href="../att.css?v=1">
 <script src="../theme.js"></script>
-<link rel="stylesheet" href="../heim/style.css?v=orvar-a">
+<link rel="stylesheet" href="../heim/style.css?v=nott">
 <link rel="stylesheet" href="../commute-status.css?v=footer">
 <link rel="stylesheet" href="../morgundagur.css?v=1">
 <link rel="stylesheet" href="../naerkort.css?v=3">
@@ -23,8 +23,8 @@
 <script src="../morgundagur.js?v=1" defer></script>
 <script src="../naerkort.js?v=1" defer></script>
 <script src="../bidrod.js?v=3" defer></script>
-<script src="../farnar.js?v=1" defer></script>
-<script src="../heim/heim.js?v=gongutimar" defer></script>
+<script src="../farnar.js?v=nott" defer></script>
+<script src="../heim/heim.js?v=nott" defer></script>
 </head>
 <body data-view="main">
 <main>
@@ -43,7 +43,16 @@
 <a href="../heim/" aria-current="page">Heim</a>
 </nav>
 <p id="commute-feed" class="commute-feed" role="status">Sæki tíma frá Strætó…</p>
-<section class="board" aria-labelledby="chosen">
+<section id="night-board" class="board night-board" aria-labelledby="night-heading" hidden>
+<h2 id="night-heading">Strætó er hættur að ganga í dag</h2>
+<button id="plan-heim" class="text-button" type="button" aria-expanded="false" aria-controls="plan-heim-listi">Plana heimferð morgundagsins</button>
+<div id="plan-heim-listi" class="plan-heim" hidden>
+<p class="plan-heim-texti"><span id="plan-heim-dagur"></span> · 13 frá RÚV eftir áætlun. Merktu ferð og hún verður valin efst þann dag.</p>
+<ul id="plan-heim-ferdir" class="plan-heim-ferdir"></ul>
+<button id="plan-heim-seinni" class="text-button" type="button" hidden>Sjá seinni ferðir</button>
+</div>
+</section>
+<section id="heim-board" class="board" aria-labelledby="chosen">
 <header class="board-header chosen-heading"><div class="chosen-route" id="chosen-route"></div><h2 id="chosen">RÚV → Ásvallagata</h2><button id="kort-takki" class="kort-takki" type="button" aria-expanded="false" aria-controls="naerkort" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0c0 4.9-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3" fill="currentColor"/></svg>Kort</button></header>
 <div class="hero">
 <div><span class="label" id="origin">RÚV</span><div id="countdown" class="countdown">–:––</div><p id="commute-time-source" class="commute-time-source"></p><p id="transfer" class="label" hidden></p><button id="next-ride" class="text-button" type="button" hidden>Sýna næsta 13</button></div>

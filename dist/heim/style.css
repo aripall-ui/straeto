@@ -140,3 +140,15 @@ th:not(:first-child),td:not(:first-child){text-align:right}
 @media(max-width:480px){.station th,.station td{padding-inline:7px}.station th:nth-child(3),.station .station-duration{padding-inline:3px}.station th:last-child{overflow-wrap:anywhere}}
 .hero dd[hidden]{display:none}
 .stepper button{width:36px;height:36px}
+
+/* Nótt: strætó hættur að ganga og plan fyrir heimferð morgundagsins. */
+.night-board{padding:16px clamp(12px,4vw,24px)}
+#night-board[hidden],#heim-board[hidden],#commute-feed[hidden],.plan-heim[hidden]{display:none}
+.plan-heim-texti{margin:12px 0 8px;color:var(--muted);font-size:.875rem}
+.plan-heim-ferdir{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.plan-heim-ferd{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 0;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.plan-heim-ferd b{font:750 1.1rem var(--mono);font-variant-numeric:tabular-nums}
+.plan-heim-koma{color:var(--muted);font-size:.875rem}
+.plan-heim-merki{color:var(--signal);font-size:.875rem;font-weight:600}
+.plan-heim-ferd[aria-pressed=true]{background:var(--inset)}
+.plan-heim-ferd[aria-pressed=true] .plan-heim-merki{font-weight:800}

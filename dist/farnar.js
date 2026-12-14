@@ -2,7 +2,8 @@
 
 // Nýfarnar ferðir á einni leið, fyrir „Sjá 2 fyrri ferðir“ í ferðalistanum.
 // Rauntímastraumur Strætó sýnir bara ókomnar ferðir, svo farnar ferðir eru lesnar úr
-// timetable.json (áætlaður tími). Taflan er aðeins sótt þegar beðið er um fyrri ferðir.
+// timetable.json (áætlaður tími). Taflan er sótt þegar beðið er um fyrri ferðir, og á Heim
+// líka strax til að vita hvenær strætó er hættur að ganga og til að plana heimferð.
 const farnar = (() => {
   const root = new URL('./', document.currentScript.src).href;
   const day = 86400000;
@@ -39,5 +40,22 @@ const farnar = (() => {
     return past.sort((a, b) => b.at - a.at);
   }
 
-  return {load, before, get ready() { return loading !== undefined && schedule !== undefined; }};
+  // Áætlaðar brottfarir á leiðinni `key` á þjónustudeginum `date` (YYYY-MM-DD), elsta fyrst.
+  // GTFS-tímar yfir 24:00 tilheyra þeim degi. Skilar null þar til taflan hefur verið sótt.
+  function on(key, date) {
+    const trips = schedule?.routes?.[key];
+    if (!trips) return null;
+    const serviceDay = Math.floor(Date.parse(date) / day);
+    const rides = [];
+    for (const [tripId, entries] of Object.entries(trips)) {
+      for (const [seconds, service, exitSeconds] of entries) {
+        if (!schedule.services[service]?.includes(serviceDay)) continue;
+        rides.push({tripId, at: serviceDay * day + seconds * 1000,
+          arrival: exitSeconds == null ? null : serviceDay * day + exitSeconds * 1000});
+      }
+    }
+    return rides.sort((a, b) => a.at - b.at);
+  }
+
+  return {load, before, on, get ready() { return loading !== undefined && schedule !== undefined; }};
 })();

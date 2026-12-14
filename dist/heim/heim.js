@@ -63,6 +63,10 @@ try {
 if (listView.group !== 'beint') listView.group = 'allt';
 // Í „Beint“: hve margar fyrri og seinni ferðir eru sýndar umfram fjórar næstu (ekki vistað).
 const listMore = {earlier: 0, later: 0};
+// Merktar heimferðir (13) fyrir ákveðinn dag: {date: 'YYYY-MM-DD', trips: [GTFS trip_id]}.
+const planKey = 'heim-plan';
+let nightOpen = false;
+let nightLate = false;
 let nextExpiry = Infinity;
 
 function secondsOfDay(value) {
@@ -244,18 +248,88 @@ function rankAlternatives(rides) {
   return [...preferred, ...byDeparture.filter(ride => !preferred.includes(ride))];
 }
 
+function readPlan() {
+  try {
+    const plan = JSON.parse(localStorage.getItem(planKey));
+    return typeof plan?.date === 'string' && Array.isArray(plan.trips) ? plan : null;
+  } catch {
+    return null;
+  }
+}
+
+function savePlan(plan) {
+  try {
+    if (plan.trips.length) localStorage.setItem(planKey, JSON.stringify(plan));
+    else localStorage.removeItem(planKey);
+  } catch {
+    // Merkingin gildir ekki ef ekki er hægt að vista hana.
+  }
+}
+
+// Strætó er hættur frá síðustu 13 frá RÚV (+1 mín.) þar til 30 mín. fyrir fyrstu ferð,
+// nema einhver vagn í rauntíma fari innan 30 mín.
+function serviceClosed(now, rides) {
+  if (!farnar.ready) return false;
+  const today = Math.floor(now / day);
+  const windows = [-1, 0, 1].flatMap(offset => {
+    const scheduled = farnar.on('13-heim', new Date((today + offset) * day).toISOString().slice(0, 10));
+    return scheduled?.length ? [{start: scheduled[0].at - 30 * minute, end: scheduled.at(-1).at + minute}] : [];
+  });
+  if (!windows.length || windows.some(window => now >= window.start && now < window.end)) return false;
+  return !rides.some(ride => ride.at <= now + 30 * minute);
+}
+
+function renderNight(now) {
+  const date = morningPlan.planDate(now);
+  byId('plan-heim').setAttribute('aria-expanded', String(nightOpen));
+  byId('plan-heim-listi').hidden = !nightOpen;
+  if (!nightOpen) return;
+  const plan = readPlan();
+  const marked = new Set(plan?.date === date ? plan.trips : []);
+  const afternoon = Date.parse(date) + 14 * 60 * minute;
+  const evening = afternoon + 5 * 60 * minute;
+  const all = (farnar.on('13-heim', date) ?? []).filter(ride => ride.at >= afternoon);
+  const rides = nightLate ? all : all.filter(ride => ride.at < evening || marked.has(ride.tripId));
+  byId('plan-heim-seinni').hidden = rides.length === all.length;
+  const label = morningPlan.dateLabel(date);
+  byId('plan-heim-dagur').textContent = label.charAt(0).toUpperCase() + label.slice(1);
+  byId('plan-heim-ferdir').replaceChildren(...rides.map(ride => {
+    const button = element('button', '', 'plan-heim-ferd');
+    button.type = 'button';
+    button.dataset.planFerd = ride.tripId;
+    button.setAttribute('aria-pressed', String(marked.has(ride.tripId)));
+    const badge = element('span', '13', 'route route-13');
+    button.append(badge, element('b', timestring(ride.at)),
+      element('span', ride.arrival == null ? '' : 'Koma ' + timestring(ride.arrival), 'plan-heim-koma'),
+      element('span', marked.has(ride.tripId) ? '✓ Merkt' : 'Merkja', 'plan-heim-merki'));
+    const item = document.createElement('li');
+    item.append(button);
+    return item;
+  }));
+}
+
 function render(now) {
   const groups = connections.map(connection => predictions ? ridesFor(connection, predictions, now) : []);
   const [direct, ...other] = groups;
   const allRides = groups.flat();
   const chosen = allRides.find(ride => ride.key === selected);
   if (predictions && !chosen) selected = null;
-  featured = chosen ?? direct[0] ?? other.flat().sort((a, b) => a.at - b.at)[0];
+  if (main) {
+    const closed = serviceClosed(now, allRides);
+    byId('heim-board').hidden = closed;
+    byId('commute-feed').hidden = closed;
+    byId('night-board').hidden = !closed;
+    if (closed) renderNight(now);
+  }
+  const plan = main ? readPlan() : null;
+  const planned = !chosen && plan && plan.date === morningPlan.today(now)
+    ? direct.find(ride => plan.trips.includes(ride.key.slice('direct:'.length))) : undefined;
+  featured = chosen ?? planned ?? direct[0] ?? other.flat().sort((a, b) => a.at - b.at)[0];
   const connection = featured?.connection ?? connections[0];
   nextExpiry = Math.min(...groups.flatMap(rides => rides.length ? [rides[0].at + minute] : []));
   byId('chosen-route').replaceChildren(routesFor(connection));
   byId('chosen').textContent = connection.label;
-  byId('origin').textContent = connection.from;
+  byId('origin').textContent = connection.from + (featured && featured === planned ? ' · Merkt ferð' : '');
   renderCountdown(now);
   byId('departure').textContent = timestring(featured?.at);
   byId('arrival-label').textContent = connection.to;
@@ -513,6 +587,29 @@ walkButtons.forEach(button => {
 });
 
 byId('refresh').addEventListener('click', refresh);
+if (main) {
+  farnar.load().then(() => render(Date.now()));
+  byId('plan-heim').addEventListener('click', () => {
+    nightOpen = !nightOpen;
+    render(Date.now());
+  });
+  byId('plan-heim-seinni').addEventListener('click', () => {
+    nightLate = true;
+    render(Date.now());
+  });
+  byId('plan-heim-ferdir').addEventListener('click', event => {
+    const button = event.target.closest('[data-plan-ferd]');
+    if (!button) return;
+    const date = morningPlan.planDate(Date.now());
+    const plan = readPlan();
+    const trips = new Set(plan?.date === date ? plan.trips : []);
+    if (trips.has(button.dataset.planFerd)) trips.delete(button.dataset.planFerd);
+    else trips.add(button.dataset.planFerd);
+    savePlan({date, trips: [...trips]});
+    render(Date.now());
+    byId('plan-heim-ferdir').querySelector('[data-plan-ferd="' + button.dataset.planFerd + '"]')?.focus({preventScroll: true});
+  });
+}
 if (main) queue = bidrod.create({storageKey: 'heim-bidrod', list: byId('ferdalisti'), onChange: () => render(Date.now())});
 document.querySelector('.ferdir-tools')?.addEventListener('click', event => {
   const sort = event.target.closest('[data-list-sort]');
