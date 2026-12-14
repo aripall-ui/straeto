@@ -33,6 +33,9 @@ let savedBoard;
 let serviceWindows;
 let planCleanupDate;
 let planNoticeTimer;
+// Planaðar ferðir dagsins eftir að venjulega spjaldið tekur við (hálftíma fyrir fyrstu ferð).
+let planHandoff = [];
+let planHandoffSkipped = false;
 const removedForSession = new Set();
 const savedPredictions = new Map();
 const sortKey = 'i-vinnuna-trip-sort';
@@ -296,7 +299,16 @@ function currentSavedRides(now, service) {
     }
   }
   announceDeparted(removedCount + departed.length);
-  if (future.length) return {date: today, plan, rides: future, morning: now >= service.morningStart};
+  planHandoff = [];
+  if (future.length) {
+    // Hálftíma fyrir fyrstu planaða ferð tekur venjulega brottfaraspjaldið við.
+    if (now >= Math.min(...future.map(ride => ride.at)) - 30 * minute) {
+      planHandoff = future;
+      return;
+    }
+    return {date: today, plan, rides: future, morning: now >= service.morningStart};
+  }
+  planHandoffSkipped = false;
 
   const nextDate = service.closed ? service.date : morningPlan.planDate(now);
   if (nextDate === today) return;
@@ -502,7 +514,7 @@ function renderPrimary(now) {
     const morningChange = date === morningPlan.today(now) && now < service.morningStart
       ? service.morningStart : Infinity;
     nextBoardChange = Math.min(service.boundary, morningChange, (Math.floor(now / day) + 1) * day,
-      ...rides.map(ride => ride.at));
+      ...rides.map(ride => ride.at), ...rides.map(ride => ride.at - 30 * minute).filter(at => at > now));
     renderSavedRides(now, mainRide, sorted);
     return;
   }
@@ -519,7 +531,8 @@ function renderPrimary(now) {
   const university = alternativeRoutes.map(number => upcoming(number, now));
   const preview = university.flatMap(rides => rides.slice(0, 1)).sort((a, b) => a.at - b.at);
   const chosen = [...local, ...university.flat()].find(trip => rideKey(trip) === selectedRide && trip.at >= now);
-  boardRide = chosen ?? local[0];
+  const planned = chosen || planHandoffSkipped ? undefined : plannedBoardRide([...local, ...university.flat()], now);
+  boardRide = chosen ?? planned ?? local[0];
   selectedRide = rideKey(chosen);
   updateBoardExpiry([local[0], boardRide, ...preview]);
   nextBoardChange = Math.min(nextBoardChange, service.boundary, (Math.floor(now / day) + 1) * day,
@@ -535,8 +548,8 @@ function renderPrimary(now) {
     const origin = number === '13' ? 'Ásvallagata' : 'Háskóli Íslands';
     byId('stop').textContent = origin + ' → ' + routes[number].sign;
   }
-  byId('ride-label').textContent = chosen ? 'Valin ferð' : 'Næsti vagn';
-  byId('next-ride').hidden = !chosen;
+  byId('ride-label').textContent = chosen ? 'Valin ferð' : planned ? 'Planaður vagn' : 'Næsti vagn';
+  byId('next-ride').hidden = !chosen && !planned;
   renderTripList([...local, ...university.flat()], now);
 }
 
@@ -725,6 +738,19 @@ function updateSavedCountdown(now) {
 
 
 
+// Planaði vagninn (valinn í Mínum ferðum, annars sá fyrsti) meðal ferða á spjaldinu.
+function plannedBoardRide(candidates, now) {
+  if (!planHandoff.length) return undefined;
+  const preferred = morningPlan.preferred(morningPlan.today(now));
+  const ordered = [...planHandoff].sort((a, b) =>
+    (plannedKey(b) === preferred) - (plannedKey(a) === preferred) || a.at - b.at);
+  for (const ride of ordered) {
+    const match = candidates.find(trip => trip.at >= now && rideKey(trip) === rideKey(ride));
+    if (match) return match;
+  }
+  return undefined;
+}
+
 function rideKey(trip) {
   return trip ? trip.number + ':' + trip.key : null;
 }
@@ -906,6 +932,7 @@ if (mainPage) {
   });
   byId('next-ride').addEventListener('click', () => {
     selectedRide = null;
+    if (planHandoff.length) planHandoffSkipped = true;
     renderBoard(Date.now());
     byId('ferdalisti').querySelector('button')?.focus({preventScroll: true});
   });
