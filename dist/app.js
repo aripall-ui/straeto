@@ -44,7 +44,7 @@ const stepCountFormat = new Intl.NumberFormat('is-IS');
 const walkingStepsPerMinute = 100;
 let tripSort = 'departure';
 let queue;
-// Ferðalisti forsíðu: röðun (departure, arrival, walk), mest/minnst labb og leiðaval (beint, allt).
+// Ferðalisti forsíðu: röðun (departure, arrival, walk), mest/minnst labb og leiðaval (beint, allt, planad).
 const listKey = 'i-vinnuna-ferdalisti';
 const listView = {sort: 'departure', most: false, group: 'allt'};
 try {
@@ -54,7 +54,7 @@ try {
   // Sjálfgefin röðun gildir ef geymslan er ekki tiltæk.
 }
 // Leiðaval er annaðhvort „Beint“ (bara 13) eða „Allt“. Eldri vistun gat verið '' eða 'annad'.
-if (listView.group !== 'beint') listView.group = 'allt';
+if (!['beint', 'planad'].includes(listView.group)) listView.group = 'allt';
 // Í „Beint“: hve margar fyrri og seinni ferðir eru sýndar umfram fjórar næstu (ekki vistað).
 const listMore = {earlier: 0, later: 0};
 try {
@@ -575,7 +575,16 @@ function renderTripList(rides, now) {
   queue?.prune(now);
   const queued = upcomingRides.filter(trip => queue?.has(rideKey(trip)));
   const rest = upcomingRides.filter(trip => !queued.includes(trip));
-  const beint = listView.group === 'beint';
+  // „Planað“ sést bara þegar plan er til fyrir daginn.
+  const todaysPlan = morningPlan.read(morningPlan.today(now), timetable);
+  const plannedKeys = new Set((todaysPlan?.rides ?? []).map(rideKey));
+  const planButton = document.querySelector('[data-list-group="planad"]');
+  if (planButton) planButton.hidden = !plannedKeys.size;
+  const group = listView.group === 'planad' && !plannedKeys.size ? 'allt' : listView.group;
+  for (const button of document.querySelectorAll('[data-list-group]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.listGroup === group));
+  }
+  const beint = group === 'beint';
   let shown;
   let earlier = [];
   let moreEarlier = false;
@@ -588,6 +597,8 @@ function renderTripList(rides, now) {
     const past = earlierDirect(rides, upcomingRides, now);
     moreEarlier = !past || past.length > listMore.earlier;
     earlier = (past ?? []).slice(0, listMore.earlier).reverse();
+  } else if (group === 'planad') {
+    shown = rest.filter(trip => plannedKeys.has(rideKey(trip)));
   } else {
     const soon = rest.filter(trip => trip.at <= now + 60 * minute);
     shown = soon.length >= 4 ? soon : rest.slice(0, 4);
@@ -607,9 +618,6 @@ function renderTripList(rides, now) {
   }
   const walkButton = document.querySelector('[data-list-sort="walk"]');
   walkButton.textContent = listView.sort !== 'walk' ? 'Labb' : listView.most ? 'Mest labb ↓' : 'Minnst labb ↑';
-  for (const button of document.querySelectorAll('[data-list-group]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.listGroup === listView.group));
-  }
 
   const container = byId('ferdalisti');
   const focused = document.activeElement?.dataset.ride;
@@ -689,7 +697,8 @@ function renderTripList(rides, now) {
   shown.forEach(trip => addRow(trip, false));
   if (beint && online) items.push(moreButtons('seinni', moreLater, listMore.later > 0));
   const offline = unavailable.has('13') && alternativeRoutes.every(number => unavailable.has(number));
-  const empty = element('li', offline ? 'Tímar frá Strætó liggja ekki fyrir.' : 'Engar ferðir í boði.', 'ferd-tomt');
+  const empty = element('li', offline ? 'Tímar frá Strætó liggja ekki fyrir.'
+    : group === 'planad' ? 'Engar planaðar ferðir eftir í dag.' : 'Engar ferðir í boði.', 'ferd-tomt');
   container.replaceChildren(...(shown.length || queued.length || earlier.length ? items : [empty]));
   focusTarget?.focus({preventScroll: true});
 }

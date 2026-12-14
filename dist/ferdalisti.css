@@ -58,3 +58,10 @@
 .ferd.ferd-farin:hover { background-color:var(--paper); }
 .ferd-farin > :not(.ferd-bid) { opacity:.45; }
 .ferd-farin .ferd-bid { color:var(--muted); font-size:.95rem; }
+/* Þriðji hnappurinn „Planað“ (bara Í vinnuna, þegar plan er til fyrir daginn). */
+.ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) { grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr) minmax(0,.85fr); gap:6px; }
+.ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) button { gap:5px; padding:4px 5px; font-size:.88rem; }
+.ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) .ferdir-beint .route { min-width:1.9rem; padding:3px 4px; font-size:.9rem; }
+.ferdir-leidir:has(> [data-list-group="planad"]:not([hidden])) .ferdir-litil .route { min-width:1.2rem; padding:2px 2px; font-size:.7rem; }
+.ferdir-leidir button[hidden] { display:none; }
+.ferdir-leidir .ferdir-planad svg { width:18px; height:18px; flex:none; }
