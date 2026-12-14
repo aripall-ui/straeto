@@ -115,12 +115,11 @@ function timestring(timestamp) {
   return timestamp == null ? '—' : clock.format(timestamp);
 }
 
+// Heim sýnir klukkutíma brottfarar („Fer kl. 14:38“), ekki niðurtalningu.
 function countdown(timestamp, now) {
   if (timestamp == null) return '–:––';
   if (timestamp <= now) return 'Núna';
-  const seconds = Math.ceil((timestamp - now) / 1000);
-  const minutes = Math.floor(seconds / 60);
-  return minutes < 60 ? minutes + ':' + String(seconds % 60).padStart(2, '0') : waitLabel(minutes);
+  return 'Fer kl. ' + timestring(timestamp);
 }
 
 function minutesLabel(minutes) {
@@ -142,7 +141,7 @@ function renderCountdown(now) {
   const node = byId('countdown');
   const value = countdown(featured?.at, now);
   if (node.textContent !== value) node.textContent = value;
-  node.classList.toggle('countdown-long', value.startsWith('Eftir '));
+  node.classList.toggle('countdown-long', value.startsWith('Fer '));
   const leg = featured?.connection.legs[0];
   if (main) naerkort.update(featured && {route: leg.number, board: leg.board, at: featured.at, key: featured.key,
     lat: featured.lat, lng: featured.lng});
