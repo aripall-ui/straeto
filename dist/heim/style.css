@@ -152,3 +152,4 @@ th:not(:first-child),td:not(:first-child){text-align:right}
 .plan-heim-merki{color:var(--signal);font-size:.875rem;font-weight:600}
 .plan-heim-ferd[aria-pressed=true]{background:var(--inset)}
 .plan-heim-ferd[aria-pressed=true] .plan-heim-merki{font-weight:800}
+#countdown-mode{margin-right:18px}

@@ -115,11 +115,18 @@ function timestring(timestamp) {
   return timestamp == null ? '—' : clock.format(timestamp);
 }
 
-// Heim sýnir klukkutíma brottfarar („Fer kl. 14:38“), ekki niðurtalningu.
+// Heim sýnir klukkutíma brottfarar („Fer kl. 14:38“) nema beðið sé um niðurtalningu.
+const countdownKey = 'heim-nidurtalning';
+let showCountdown = false;
+try { showCountdown = localStorage.getItem(countdownKey) === '1'; } catch {}
+
 function countdown(timestamp, now) {
   if (timestamp == null) return '–:––';
   if (timestamp <= now) return 'Núna';
-  return 'Fer kl. ' + timestring(timestamp);
+  if (!showCountdown) return 'Fer kl. ' + timestring(timestamp);
+  const seconds = Math.ceil((timestamp - now) / 1000);
+  const minutes = Math.floor(seconds / 60);
+  return minutes < 60 ? minutes + ':' + String(seconds % 60).padStart(2, '0') : waitLabel(minutes);
 }
 
 function minutesLabel(minutes) {
@@ -141,7 +148,9 @@ function renderCountdown(now) {
   const node = byId('countdown');
   const value = countdown(featured?.at, now);
   if (node.textContent !== value) node.textContent = value;
-  node.classList.toggle('countdown-long', value.startsWith('Fer '));
+  node.classList.toggle('countdown-long', value.startsWith('Fer ') || value.startsWith('Eftir '));
+  const mode = byId('countdown-mode');
+  if (mode) mode.textContent = showCountdown ? 'Sýna klukku' : 'Sýna niðurtalningu';
   const leg = featured?.connection.legs[0];
   if (main) naerkort.update(featured && {route: leg.number, board: leg.board, at: featured.at, key: featured.key,
     lat: featured.lat, lng: featured.lng});
@@ -591,6 +600,11 @@ walkButtons.forEach(button => {
 });
 
 byId('refresh').addEventListener('click', refresh);
+byId('countdown-mode')?.addEventListener('click', () => {
+  showCountdown = !showCountdown;
+  try { localStorage.setItem(countdownKey, showCountdown ? '1' : '0'); } catch {}
+  renderCountdown(Date.now());
+});
 if (main) {
   farnar.load().then(() => render(Date.now()));
   byId('plan-heim').addEventListener('click', () => {
